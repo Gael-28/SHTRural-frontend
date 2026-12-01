@@ -131,8 +131,8 @@ fun NuevaConsultaScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Banner persistente offline
-        BannerEstadoConexion(estaConectado = false)
+        // Banner de estado de conexión en tiempo real
+        BannerEstadoConexion(estaConectado = rememberTieneConexion())
 
         Spacer(modifier = Modifier.height(20.dp))
 

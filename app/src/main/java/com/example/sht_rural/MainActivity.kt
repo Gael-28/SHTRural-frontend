@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
 
         val database = AppDatabase.getDatabase(this)
         val dao = database.expedienteDao()
+        val authRepository = PacienteAuthRepository(this)
 
         setContent {
             SHTRuralTheme {
@@ -28,18 +29,90 @@ class MainActivity : ComponentActivity() {
                 val expedientes by dao.obtenerTodosLosExpedientes().collectAsState(initial = emptyList())
                 val pendientes = expedientes.count { !it.sincronizado }
 
-                var pantallaActual by remember { mutableStateOf("inicio") }
+                var pacienteActual by remember { mutableStateOf(authRepository.obtenerSesionActual()) }
+                var irANuevaConsultaTrasAuth by remember { mutableStateOf(false) }
+                var pantallaActual by remember {
+                    mutableStateOf(if (pacienteActual != null) "inicio" else "bienvenida")
+                }
 
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when (pantallaActual) {
+                        "bienvenida" -> {
+                            BienvenidaScreen(
+                                onIniciarSesionClick = {
+                                    irANuevaConsultaTrasAuth = false
+                                    pantallaActual = "login"
+                                },
+                                onAgendarConsultaGratisClick = {
+                                    irANuevaConsultaTrasAuth = true
+                                    pantallaActual = "registro"
+                                },
+                                onAccesoPersonalClick = {
+                                    irANuevaConsultaTrasAuth = false
+                                    pantallaActual = "acceso_personal"
+                                },
+                            )
+                        }
+                        "login" -> {
+                            LoginScreen(
+                                onVolverClick = {
+                                    irANuevaConsultaTrasAuth = false
+                                    pantallaActual = "bienvenida"
+                                },
+                                onIrARegistroClick = {
+                                    pantallaActual = "registro"
+                                },
+                                onValidarLogin = { correo, contrasena ->
+                                    authRepository.validarLogin(correo, contrasena)
+                                },
+                                onLoginExitoso = { paciente ->
+                                    pacienteActual = paciente
+                                    pantallaActual = if (irANuevaConsultaTrasAuth) {
+                                        irANuevaConsultaTrasAuth = false
+                                        "nueva_consulta"
+                                    } else {
+                                        "inicio"
+                                    }
+                                },
+                            )
+                        }
+                        "registro" -> {
+                            RegistroScreen(
+                                esParaAgendarConsulta = irANuevaConsultaTrasAuth,
+                                onVolverClick = {
+                                    irANuevaConsultaTrasAuth = false
+                                    pantallaActual = "bienvenida"
+                                },
+                                onIrALoginClick = {
+                                    pantallaActual = "login"
+                                },
+                                onRegistrarPaciente = { nombre, correo, contrasena, telefono ->
+                                    authRepository.registrarPaciente(nombre, correo, contrasena, telefono)
+                                },
+                                onRegistroExitoso = { paciente ->
+                                    pacienteActual = paciente
+                                    pantallaActual = if (irANuevaConsultaTrasAuth) {
+                                        irANuevaConsultaTrasAuth = false
+                                        "nueva_consulta"
+                                    } else {
+                                        "inicio"
+                                    }
+                                },
+                            )
+                        }
                         "inicio" -> {
                             InicioScreen(
+                                nombrePromotora = pacienteActual?.nombreCompleto ?: "Paciente",
                                 pendientesPorEnviar = pendientes,
                                 totalExpedientesLocales = expedientes.size,
                                 onNuevaConsultaClick = { pantallaActual = "nueva_consulta" },
-                                onProgramarCitaClick = { pantallaActual = "nueva_consulta" },
-                                onExpedientesLocalesClick = { /* Siguiente pantalla */ },
-                                onAccesoPersonalClick = { }
+                                onExpedientesLocalesClick = { pantallaActual = "expedientes_locales" },
+                                onCerrarSesionClick = {
+                                    authRepository.cerrarSesion()
+                                    pacienteActual = null
+                                    irANuevaConsultaTrasAuth = false
+                                    pantallaActual = "bienvenida"
+                                }
                             )
                         }
                         "nueva_consulta" -> {
@@ -65,7 +138,7 @@ class MainActivity : ComponentActivity() {
                         }
                         "acceso_personal" -> {
                             AccesoPersonalScreen(
-                                onVolverClick = { pantallaActual = "inicio" }
+                                onVolverClick = { pantallaActual = "bienvenida" }
                             )
                         }
                     }

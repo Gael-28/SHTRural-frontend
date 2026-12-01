@@ -1,0 +1,14 @@
+[
+  {
+    "nombreCompleto": "María López Hernández",
+    "correo": "maria@correo.com",
+    "contrasena": "1234",
+    "telefono": "5512345678"
+  },
+  {
+    "nombreCompleto": "Juan Pérez Morales",
+    "correo": "juan@correo.com",
+    "contrasena": "1234",
+    "telefono": null
+  }
+]
